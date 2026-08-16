@@ -105,3 +105,5 @@ Thumbs.db
 
 # Custom project ignores
 learnedsofar.txt
+agent.db
+*.db
