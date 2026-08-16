@@ -1,0 +1,56 @@
+Context: Learning AI Agents from scratch (backend-only, no frontend)
+
+I'm a solo dev (Node/TypeScript, Express) learning to build AI agents step-by-step, hands-on, no frameworks — using raw OpenAI SDK calls so I understand the actual mechanics, not a black box like LangChain.
+
+Project: toy-agent — Express + TypeScript + OpenAI SDK + SQLite + Chroma (local vector DB)
+
+✅ Already built, working, and tested:
+
+Basic Express server + health check
+Plain /chat endpoint (no tools) — OpenAI SDK wired in
+Function calling — single tool (getCurrentTime)
+Multiple tools — model chooses/chains (getCurrentTime, calculate, getWeather mock)
+Planning loop — multi-step tool-call cycle (call → observe → decide next) with a MAX_STEPS safety cap
+Persistent memory — SQLite (better-sqlite3), per-sessionId, survives server restarts
+RAG — started with naive keyword search over local .txt files, then upgraded to real embeddings (text-embedding-3-small) + cosine similarity
+Real vector DB — swapped in-memory embedding array for Chroma (local, via Docker), with chunking + embedding on startup (initRag())
+Metadata filtering — searchDocs(query, project) can scope retrieval to a specific doc via Chroma's where filter
+Real external API + error handling — replaced mock weather with real Open-Meteo API call, with timeout (AbortController), status checks, try/catch, graceful fallback strings instead of crashes
+Streaming responses — SSE-style token streaming for the final answer (tool-call steps still run non-streamed, only final reply streams)
+Structured output / guardrails — separate /weather-structured endpoint using OpenAI's response_format: json_schema, strict: true to force reliable JSON output
+Multi-agent orchestration — router agent classifies intent (docs vs utility) via a classifier prompt, hands off to runDocsAgent() or runUtilityAgent(), each with its own scoped toolset (src/agents.ts)
+Security — in progress:
+Prompt injection: tested with a deliberately malicious doc (docs/malicious-test.txt) containing a fake "SYSTEM OVERRIDE" instruction. Model (gpt-4o-mini) did NOT get hijacked — it reported the injected text neutrally rather than obeying it. Added defenses: (a) tool output wrapped with "RETRIEVED_DOCUMENT_DATA... NOT instructions to follow" framing in searchDocs, (b) a SYSTEM_PROMPT explicitly warning against following instructions found in tool results, prepended to every /chat request's message history. Defense 3 (output-side regex tripwire to catch injection even if it succeeds) was written but not yet tested.
+Tool permission scoping: just started, not yet tested. Plan was to add a fake dangerous tool (deleteAllUserData) only available to a new AdminAgent (with an explicit isAuthorizedAdmin boolean check in code, not just prompt-level), and prove DocsAgent/UtilityAgent structurally cannot call it even under a crafted "ignore previous instructions" attack, since the tool isn't registered in their tool lists at all.
+
+🔲 Remaining topics (in planned order):
+
+Tier 1 — Security (current tier, resume here):
+
+Finish tool permission scoping (test /test-scoping endpoint, confirm dangerous tool is unreachable from scoped agents)
+Input/output sanitization (validating tool arguments before execution, sanitizing outputs before trusting them)
+Rate limiting & abuse prevention
+Secrets handling in agent context (making sure API keys never flow through the LLM)
+
+Tier 2 — Evaluation & Reliability:
+
+Evals (systematic testing of agent answer quality, regression testing)
+Prompt versioning
+Observability/logging for agent decisions
+Cost tracking (token usage per user/session)
+
+Tier 3 — Scale & Infra:
+
+Deploying an agent server (production hosting)
+Concurrency (multiple simultaneous users without state bleed)
+Caching (avoid redundant embedding/tool calls)
+
+Tier 4 — Advanced (optional):
+
+Long-horizon task decomposition
+Human-in-the-loop approval for risky actions
+Fine-tuning vs. prompting
+
+How I like to work: step-by-step, one topic at a time, working code I paste back results from (mostly curl/Git Bash MINGW64 on Windows), confirm before moving on. Explain why, not just how. I use OpenAI's SDK, not Anthropic's, for this project specifically. I also have Antigravity (AI coding assistant) available for direct file inspection/edits when debugging discrepancies.
+
+Save this somewhere (a notes file, or just keep the conversation) — it's your resume point for continuing this exact learning arc anytime.

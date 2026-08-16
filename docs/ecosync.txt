@@ -1,0 +1,4 @@
+EcoSync is a FinOps and carbon tracking SaaS aimed at Indian startups.
+The main wedge is cutting AWS/cloud bills, with carbon tracking as a secondary feature.
+It uses multi-tenant architecture with org-scoped data, Jackson SSO, and Redis-based
+cron fleet locks to prevent duplicate job execution across instances.

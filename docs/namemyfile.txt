@@ -1,0 +1,4 @@
+NameMyFile is an AI-powered file renaming and document analysis SaaS.
+It uses OpenAI gpt-4o-mini to analyze document content and suggest smart file names.
+Core features include bulk upload, rename history, naming templates (Pro-gated),
+and folder upload (Pro-gated). It uses JWT auth, MongoDB, and Razorpay for payments.
